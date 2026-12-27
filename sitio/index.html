@@ -158,8 +158,8 @@
   const ponerVideos = () => document.querySelectorAll('video[data-video]').forEach(v => {
     const nombre = v.dataset.video, f = vertical.matches ? 'v' : 'h';
     v.poster = `/img/${nombre}-${f}.webp`;
-    // En móvil el montaje va como imagen animada: arranca al momento y no depende de los permisos de vídeo
-    if (!reduce && nombre === 'montaje-final' && vertical.matches) { v.removeAttribute('src'); return; }
+    // En móvil los dos vídeos van como imagen animada: no dependen de los permisos de vídeo del navegador
+    if (!reduce && vertical.matches) { v.removeAttribute('src'); return; }
     if (!reduce) { v.src = `/img/${nombre}-${f}.mp4`; return; }
     if (nombre === 'montaje-final') v.poster = vertical.matches ? '/img/maestro-v.webp' : '/img/maestro-2880.webp';
   });
@@ -221,10 +221,27 @@
     img.onerror = () => { entra(0, 0); entra(1, 0); };
     img.src = await bajarSecuencia();
   };
+  // Apertura como imagen animada, con el mismo criterio que el montaje. Hasta que se descarga se ve su primer fotograma
+  let aperturaAnimada = false, vigiaApertura;
+  const animarApertura = () => {
+    if (aperturaAnimada) return;
+    aperturaAnimada = true; clearTimeout(vigiaApertura); ojo.unobserve(vOfrecer); visibles.delete(vOfrecer); vOfrecer.pause();
+    const img = new Image();
+    img.className = 'respaldo'; img.alt = vOfrecer.getAttribute('aria-label');
+    img.onload = () => vOfrecer.replaceWith(img);
+    const ruta = vertical.matches ? '/img/ofrecer-anim-v.webp' : '/img/ofrecer-anim-h.webp';
+    fetch(ruta).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => { img.src = URL.createObjectURL(b); }).catch(() => { img.src = ruta; });
+  };
   const desdeCero = v => {
+    if (v === vOfrecer && vertical.matches) { animarApertura(); return; }
     if (v === vMontaje && vertical.matches) { usarRespaldo(); return; }
     if (v.currentTime > 0) v.currentTime = 0;
-    v.play().catch(e => { if (v === vMontaje && e.name !== 'AbortError') usarRespaldo(); });
+    v.play().catch(e => { if (e.name !== 'AbortError') v === vMontaje ? usarRespaldo() : animarApertura(); });
+    if (v === vOfrecer) {
+      clearTimeout(vigiaApertura);
+      // Si el vídeo ya está descargado y no avanza, el navegador lo tiene parado; si aún está bajando, se espera
+      vigiaApertura = setTimeout(() => { if (visibles.has(v) && v.currentTime < .1 && v.readyState >= 3) animarApertura(); }, 2000);
+    }
     if (v !== vMontaje) return;
     clearTimeout(vigia);
     vigia = setTimeout(() => { if (visibles.has(v) && v.currentTime < .1) usarRespaldo(); }, 2000);
