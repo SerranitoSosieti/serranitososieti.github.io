@@ -223,13 +223,17 @@
   };
   // Apertura en móvil: los fotogramas se pintan uno a uno en un lienzo (canvas).
   // En un iPhone SE con Vivaldi el vídeo no arrancaba y la imagen animada se pintaba al doble de tamaño
-  const FOTOGRAMAS_POR_SEGUNDO = 20;
+  const DURACION = {v: 3600, h: 5000};   // milisegundos que dura la apertura en pantallas altas y anchas
+  const TAMANO_INICIAL = .66;            // en pantallas altas la escena empieza al 66 % y crece hasta el 100 %
   let aperturaAnimada = false, vigiaApertura;
   const animarApertura = async () => {
     if (aperturaAnimada) return;
     aperturaAnimada = true; clearTimeout(vigiaApertura); ojo.unobserve(vOfrecer); visibles.delete(vOfrecer); vOfrecer.pause();
     try {
-      const r = await fetch(vertical.matches ? '/img/ofrecer-sec-v.bin' : '/img/ofrecer-sec-h.bin');
+      const forma = vertical.matches ? 'v' : 'h', duracion = DURACION[forma];
+      // La imagen fija de espera está al 100 %: se oculta para que no se vea el salto hasta el tamaño inicial
+      if (forma === 'v') vOfrecer.style.opacity = 0;
+      const r = await fetch(forma === 'v' ? '/img/ofrecer-sec-v.bin' : '/img/ofrecer-sec-h.bin');
       if (!r.ok) throw new Error(r.status);
       // El archivo empieza con el número de fotogramas y el tamaño de cada uno; después van las imágenes seguidas
       const datos = await r.arrayBuffer(), cifras = new DataView(datos), total = cifras.getUint32(0, true);
@@ -238,29 +242,40 @@
 
       const lienzo = document.createElement('canvas'), pincel = lienzo.getContext('2d');
       lienzo.className = 'respaldo'; lienzo.setAttribute('role', 'img'); lienzo.setAttribute('aria-label', vOfrecer.getAttribute('aria-label'));
-      let actual;
-      // Llena el lienzo sin deformar la imagen y la centra
+      let actual, avance = 0;   // avance va de 0 (principio) a 1 (final)
       const pintar = () => {
         const an = Math.round(lienzo.clientWidth * devicePixelRatio), al = Math.round(lienzo.clientHeight * devicePixelRatio);
         if (!an || !al || !actual) return;
         if (lienzo.width !== an || lienzo.height !== al) { lienzo.width = an; lienzo.height = al; }
-        const k = Math.max(an / actual.width, al / actual.height), w = actual.width * k, h = actual.height * k;
-        pincel.drawImage(actual, (an - w) / 2, (al - h) / 2, w, h);
+        // Al 100 % la imagen llena el lienzo sin deformarse y queda centrada
+        const zoom = forma === 'v' ? 1 - (1 - TAMANO_INICIAL) * (1 - avance) ** 2 : 1;
+        const k = Math.max(an / actual.width, al / actual.height) * zoom, w = actual.width * k, h = actual.height * k;
+        // Crece desde el borde izquierdo, por donde entra el brazo, para que nunca se vea cortado
+        const x = (an - w / zoom) / 2, y = (al - h) / 2;
+        pincel.drawImage(actual, x, y, w, h);
+        // El hueco que deja la imagen pequeña se rellena estirando su propio borde, que es fondo oscuro
+        const dcha = Math.floor(x + w) - 1, arriba = Math.ceil(y) + 1, abajo = Math.floor(y + h) - 1;
+        if (dcha < an) pincel.drawImage(actual, actual.width - 2, 0, 1, actual.height, dcha, y, an - dcha, h);
+        if (arriba > 1) pincel.drawImage(lienzo, 0, arriba, an, 1, 0, 0, an, arriba);
+        if (abajo < al) pincel.drawImage(lienzo, 0, abajo - 1, an, 1, 0, abajo, an, al - abajo);
       };
       // Solo hay unos pocos fotogramas descomprimidos a la vez, para no llenar la memoria del móvil
       const cola = [], pedirFotograma = i => { if (i < total) cola.push(createImageBitmap(trozos[i])); };
       for (let i = 0; i < 4; i++) pedirFotograma(i);
-      let hora;   // momento en que toca pintar el siguiente
-      for (let i = 0; i < total; i++) {
-        const siguiente = await cola.shift(); pedirFotograma(i + 4);
-        if (i) { while (performance.now() < hora) await new Promise(requestAnimationFrame); }
-        actual?.close(); actual = siguiente;
-        if (!i) { vOfrecer.replaceWith(lienzo); new ResizeObserver(pintar).observe(lienzo); }
+      const siguiente = async i => { const f = await cola.shift(); pedirFotograma(i + 4); actual?.close(); actual = f; };
+      await siguiente(0);
+      vOfrecer.replaceWith(lienzo); new ResizeObserver(pintar).observe(lienzo); pintar();
+      if (forma === 'v') lienzo.animate([{opacity: 0}, {opacity: 1}], {duration: 600, easing: 'ease-out'});
+      let i = 0, reloj = 0, antes = performance.now();
+      while (avance < 1) {
+        const ahora = await new Promise(requestAnimationFrame);
+        // Si el móvil se retrasa, la animación espera en vez de dar un salto
+        reloj += Math.min(Math.max(ahora - antes, 0), 50); antes = ahora;
+        avance = Math.min(reloj / duracion, 1);
+        while (i < Math.floor(avance * (total - 1))) await siguiente(++i);
         pintar();
-        // Si un fotograma llega tarde, los siguientes no se aceleran para recuperar
-        hora = Math.max(hora ?? performance.now(), performance.now() - 1000 / FOTOGRAMAS_POR_SEGUNDO) + 1000 / FOTOGRAMAS_POR_SEGUNDO;
       }
-    } catch (e) { console.warn('Apertura sin animación:', e); }
+    } catch (e) { vOfrecer.style.opacity = ''; console.warn('Apertura sin animación:', e); }
   };
   const desdeCero = v => {
     if (v === vOfrecer && vertical.matches) { animarApertura(); return; }
