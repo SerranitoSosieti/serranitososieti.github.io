@@ -9,8 +9,6 @@
 </head>
 <body>
 
-<header id="cabecera"><div class="wrap"><span>Serranito Sosieti</span></div></header>
-
 <section id="apertura" aria-label="Apertura">
   <video id="videoOfrecer" data-video="ofrecer" muted playsinline autoplay preload="auto" role="img" aria-label="Una mano ofrece un serranito envuelto en papel de estraza, iluminado por un sol rasante en la penumbra."></video>
   <div class="velo"></div>
@@ -19,17 +17,6 @@
     <p class="lema">Sociedad secreta de gente de producto digital. Sevilla.</p>
   </div>
   <div class="pista" aria-hidden="true">Baja<i></i></div>
-</section>
-
-<section id="charla" class="oscuro">
-  <picture>
-    <source media="(max-aspect-ratio:4/5)" srcset="/img/pieza-8-v-900.webp 900w, /img/pieza-8-v-1440.webp 1440w" sizes="max(100vw, 57svh)">
-    <img src="/img/pieza-8-1600.webp" srcset="/img/pieza-8-1600.webp 1600w, /img/pieza-8-2880.webp 2880w" sizes="max(100vw, 178svh)" alt="Seis personas alrededor de una mesa, con el encuadre cortado por debajo de los ojos: una habla, otra ríe, otra escucha y otra da un bocado a un serranito.">
-  </picture>
-  <div class="wrap">
-    <h2>Lo que no se cuenta en LinkedIn.</h2>
-    <p>Serranito Sosieti es una sociedad secreta de gente senior de producto digital en Sevilla. Nos juntamos cada pocos meses alrededor de unos serranitos para hablar de ello.</p>
-  </div>
 </section>
 
 <section id="carta" class="escena" aria-label="Carta">
@@ -47,13 +34,24 @@
   </div>
 </section>
 
-<section id="montaje" class="escena oscura-cab" aria-label="El montaje">
+<section id="montaje" class="escena" aria-label="El montaje">
   <div class="fija">
     <video id="videoMontaje" data-video="montaje-final" muted playsinline preload="metadata" role="img" aria-label="Las capas del serranito bajan una a una hasta cerrarlo sobre la bandeja."></video>
     <div class="frases">
       <p>Ninguna conversación tiene una sola capa.</p>
       <p>Las hay jugosas, crujientes y sabrosas. Las mejores, todo a la vez.</p>
     </div>
+  </div>
+</section>
+
+<section id="charla" class="oscuro">
+  <picture>
+    <source media="(max-aspect-ratio:4/5)" srcset="/img/pieza-8-m.webp" width="1080" height="831">
+    <img src="/img/pieza-8-1600.webp" srcset="/img/pieza-8-1600.webp 1600w, /img/pieza-8-2880.webp 2880w" sizes="max(100vw, 178svh)" alt="Seis personas alrededor de una mesa, con el encuadre cortado por debajo de los ojos: una habla, otra ríe, otra escucha y otra da un bocado a un serranito." loading="lazy">
+  </picture>
+  <div class="wrap">
+    <h2>Lo que no se cuenta en LinkedIn.</h2>
+    <p>Serranito Sosieti es una sociedad secreta de gente senior de producto digital en Sevilla. Nos juntamos cada pocos meses alrededor de unos serranitos para hablar de ello.</p>
   </div>
 </section>
 
@@ -150,17 +148,6 @@
 {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Cabecera: oculta en la apertura; se oscurece sobre las bandas oscuras
-  const cab = document.getElementById('cabecera');
-  const apertura = document.getElementById('apertura');
-  const oscuros = [...document.querySelectorAll('.oscuro, .oscura-cab')];
-  const actualizarCab = () => {
-    const fin = apertura.getBoundingClientRect().bottom;
-    cab.classList.toggle('ver', fin <= 1);
-    const y = 30;
-    cab.classList.toggle('sobre-oscuro', oscuros.some(el => { const r = el.getBoundingClientRect(); return r.top <= y && r.bottom > y; }));
-  };
-
   // Progreso de una escena fijada (0 a 1)
   const progreso = el => {
     const r = el.getBoundingClientRect(), total = r.height - innerHeight;
@@ -182,7 +169,7 @@
 
   // Carta: cámara sobre la foto. Medidas en fracción de la imagen (ancho = 1, alto = 9/16)
   const encuadrarCarta = p => {
-    const vw = carta.clientWidth, vh = innerHeight, cabecera = 60, util = vh - cabecera, R = 9 / 16;
+    const vw = carta.clientWidth, vh = innerHeight, util = vh, R = 9 / 16;
     const estrecha = !reduce && vw / vh < 0.8;
     const papel = {arriba:.061 * R, abajo:.942 * R, alto:.881 * R};
     // Ancho de la foto en px: al final (se lee entera) y al principio (detalle del título)
@@ -200,14 +187,14 @@
     const yAbajo = cabe ? yArriba : papel.abajo + margen - media;
     const cx = .5 + (estrecha ? -.028 : -.012) * k;
     const cy = (yArriba + (yAbajo - yArriba) * bajar) * (1 - k) + .137 * R * k;
-    const x = lim(vw / 2 - cx * W, vw - W, 0), y = lim(cabecera + util / 2 - cy * W, vh - W * R, cabecera);
+    const x = lim(vw / 2 - cx * W, vw - W, 0), y = lim(util / 2 - cy * W, vh - W * R, 0);
     cartaFoto.style.transform = `translate(${x}px, ${y}px) scale(${W / 3840})`;
   };
 
-  const dibujar = () => { actualizarCab(); encuadrarCarta(progreso(carta)); };
+  const dibujar = () => encuadrarCarta(progreso(carta));
 
   // Con movimiento reducido, la carta se ve abierta desde el principio
-  const quieto = () => { actualizarCab(); encuadrarCarta(.6); };
+  const quieto = () => encuadrarCarta(.6);
 
   let pend = false;
   const pedir = () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; reduce ? quieto() : dibujar(); }); } };

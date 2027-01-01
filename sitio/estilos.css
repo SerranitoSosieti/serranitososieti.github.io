@@ -24,15 +24,6 @@ img{display:block}
 .oscuro{background:var(--tinta);color:var(--cal)}
 .oscuro :focus-visible{outline-color:var(--cal)}
 
-/* Cabecera: oculta en la apertura; clara o oscura según la banda que tenga debajo */
-header{position:fixed;inset:0 0 auto 0;z-index:20;background:var(--cal);color:var(--cobre);
-  border-bottom:1px solid var(--filete);transform:translateY(-100%);
-  transition:transform 240ms var(--curva),background-color 240ms var(--curva),color 240ms var(--curva),border-color 240ms var(--curva)}
-header.ver{transform:none}
-header.sobre-oscuro{background:var(--tinta);color:var(--cal);border-color:var(--filete-osc)}
-header .wrap{height:60px;display:flex;align-items:center;justify-content:center}
-header span{font-weight:400;font-variation-settings:"SOFT" 0,"WONK" 0,"opsz" 36;font-size:20px;letter-spacing:.01em}
-
 /* Escenas fijadas con scroll */
 .escena{position:relative}
 .fija{position:sticky;top:0;height:100svh;overflow:hidden}
@@ -60,7 +51,7 @@ header span{font-weight:400;font-variation-settings:"SOFT" 0,"WONK" 0,"opsz" 36;
 /* Montaje: vídeo fijado; las frases entran cuando el serranito se cierra */
 #montaje{height:150svh;background:var(--noche);color:var(--cal)}
 #montaje video,#montaje .respaldo{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
-#montaje .frases{position:absolute;left:0;right:0;top:calc(60px + 2.5svh);padding:0 20px;text-align:center}
+#montaje .frases{position:absolute;left:0;right:0;top:clamp(28px,6svh,64px);padding:0 20px;text-align:center}
 #montaje .frases p{margin:0;opacity:0;transform:translateY(8px);transition:opacity 420ms var(--curva),transform 420ms var(--curva)}
 #montaje .frases p.on{opacity:1;transform:none}
 #montaje .frases p:first-child{font-weight:400;font-optical-sizing:none;font-variation-settings:"SOFT" 0,"WONK" 0,"opsz" 36;font-size:clamp(28px,1.2rem + 2vw,48px);line-height:1.1;text-wrap:balance}
@@ -81,14 +72,21 @@ header span{font-weight:400;font-variation-settings:"SOFT" 0,"WONK" 0,"opsz" 36;
 .banda h2{font-size:clamp(40px,1.5rem + 5vw,96px);line-height:1.05;max-width:16ch;margin-bottom:.8em}
 .banda .cuerpo{max-width:46ch;margin-left:auto;font-size:clamp(19px,1rem + .5vw,24px);line-height:1.5}
 .banda .entradilla{font-size:clamp(24px,1.1rem + 1.4vw,40px);line-height:1.2;text-wrap:balance}
-/* La charla: la foto empieza debajo de la cabecera, para que no tape las caras; el texto va abajo, sobre un velo */
+/* La charla: la foto se ancla arriba, para no cortar las caras; el texto va abajo, sobre un velo */
 #charla{position:relative;height:100svh;min-height:560px;overflow:hidden;display:flex;align-items:flex-end}
-#charla img{position:absolute;left:0;top:60px;width:100%;height:calc(100% - 60px);object-fit:cover;object-position:50% 0}
+#charla img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 #charla::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(rgba(10,11,8,0),rgba(10,11,8,.8) 55%,rgba(10,11,8,.94))}
 #charla .wrap{position:relative;z-index:1;width:100%;padding-bottom:clamp(28px,6vh,64px);display:grid;grid-template-columns:1fr 1fr;gap:16px clamp(24px,5vw,80px);align-items:end}
 #charla h2{font-size:clamp(36px,1.2rem + 3.4vw,72px);line-height:1.05}
 #charla p{margin:0;font-size:clamp(17px,1rem + .4vw,22px);line-height:1.5}
 @media(max-width:800px){#charla .wrap{grid-template-columns:1fr}}
+/* En pantallas altas, la foto va entera a lo ancho y el texto debajo, sobre tinta */
+@media (max-aspect-ratio:4/5){
+  #charla{display:block;height:auto;min-height:0}
+  #charla img{position:static;height:auto}
+  #charla::after{content:none}
+  #charla .wrap{padding-top:clamp(28px,5vh,56px);padding-bottom:clamp(48px,9vh,96px)}
+}
 #sitios + #casa{padding-top:0}
 
 /* Módulos editoriales: foto grande + panel de texto claro */
@@ -145,20 +143,21 @@ footer{padding:var(--aire) 0 48px}
 footer .linea{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;border-top:1px solid var(--filete-osc);padding-top:24px;font-size:15px;line-height:1.4;color:var(--gris-claro)}
 
 @media(prefers-reduced-motion:reduce){
-  header,#montaje .frases p{transition:none}
+  #montaje .frases p{transition:none}
   #carta,#montaje{height:100svh}
   #montaje .frases p{opacity:1;transform:none}
 }
 
 /* Solo en la web publicada */
 .invalido input{border-bottom:2px solid var(--almagra)}
-.ticket,#comandas{scroll-margin-top:60px}
 .privacidad{font-size:15px;line-height:1.4;margin:0;color:var(--gris)}
 .ticket h3 a{color:inherit;text-decoration-color:var(--cobre)}
 .interior{min-height:100svh;display:flex;flex-direction:column}
 .interior main{flex:1;padding:calc(60px + var(--aire)) 0 var(--aire)}
 .interior h1{font-size:clamp(40px,1.5rem + 5vw,96px);line-height:1.05;margin-bottom:.3em}
-.interior header{transform:none}
+.interior header{position:fixed;inset:0 0 auto 0;z-index:20;background:var(--cal);color:var(--cobre);border-bottom:1px solid var(--filete)}
+.interior header .wrap{height:60px;display:flex;align-items:center;justify-content:center}
+.interior header span{font-weight:400;font-variation-settings:"SOFT" 0,"WONK" 0,"opsz" 36;font-size:20px;letter-spacing:.01em}
 .interior header a{color:inherit;text-decoration:none}
 .interior footer{padding:48px 0}
 .interior footer .linea{border:0;padding:0}
