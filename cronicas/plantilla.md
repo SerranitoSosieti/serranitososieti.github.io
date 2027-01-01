@@ -1,9 +1,8 @@
 ---
 fecha: AAAA-MM
-lugar:
 ---
 
-Texto de la crónica. Temas de los que se habló, a nivel general. Nunca quién dijo qué.
+Texto de la crónica. Temas de los que se habló, a nivel general. Nunca quién dijo qué, ni dónde.
 
 **Temas**
 - Tema 1

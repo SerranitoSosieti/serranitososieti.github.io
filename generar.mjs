@@ -25,6 +25,8 @@ function leer(archivo) {
   const fecha = (datos.fecha ?? '').match(/^(\d{4})-(0[1-9]|1[0-2])(-\d{2})?$/);
   if (!fecha) throw new Error(`${archivo}: la fecha tiene que ser AAAA-MM o AAAA-MM-DD`);
 
+  if (datos.lugar) throw new Error(`${archivo}: borra la línea "lugar". Los sitios son secretos y este repositorio es público`);
+
   const bloques = { texto: [], temas: [], asistentes: [] };
   let actual = 'texto';
   for (const linea of partes[2].split('\n')) {
@@ -40,7 +42,6 @@ function leer(archivo) {
   return {
     mesa: Number(nombre[1]),
     fecha: `${MESES[fecha[2] - 1]} ${fecha[1]}`,
-    lugar: /^\(/.test(datos.lugar ?? '') ? '' : datos.lugar ?? '',
     texto: texto.split(/\n{2,}/).map(p => p.replace(/\n/g, ' ')),
     temas: bloques.temas,
     asistentes: bloques.asistentes.map(a => {
@@ -64,14 +65,16 @@ ${config.salir_en_google && ruta ? `<link rel="canonical" href="${config.direcci
 <meta name="twitter:card" content="summary_large_image">`;
 
 // Lo que leen buscadores y agentes: una asociación de personas, no un bar. Dice lo mismo que la página a la vista.
-const QUE_ES = 'Serranito Sosieti es una sociedad secreta de gente senior de producto digital en Sevilla. Nos juntamos cada pocos meses alrededor de unos serranitos para hablar de lo que no se cuenta en LinkedIn.';
+const EN_LA_PAGINA = 'Serranito Sosieti es una sociedad secreta de gente senior de producto digital en Sevilla. Nos juntamos cada pocos meses alrededor de unos serranitos para hablar de ello.';
+// En la página, "ello" remite al titular "Lo que no se cuenta en LinkedIn". Fuera de ella no hay titular, así que se dice entero.
+const QUE_ES = EN_LA_PAGINA.replace('de ello.', 'de lo que no se cuenta en LinkedIn.');
 const sosieti = { '@type': 'Organization', '@id': `${config.direccion}/#sosieti`, name: 'Serranito Sosieti', url: `${config.direccion}/`, logo: `${config.direccion}/img/icono-180.png`, description: QUE_ES, foundingDate: '2025', areaServed: 'Sevilla' };
 const ficha = o => `\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`;
 
 const cuerpo = c => c.texto.map(p => `<p>${negrita(p)}</p>`).join('');
 const datos = c => (c.temas.length ? `<b>Temas</b><ul>${c.temas.map(t => `<li>${negrita(t)}</li>`).join('')}</ul>` : '')
   + (c.asistentes.length ? `<p style="margin-top:1em"><b>En la mesa:</b> ${c.asistentes.map(a => a.enlace ? `<a href="${esc(a.enlace)}">${esc(a.nombre)}</a>` : esc(a.nombre)).join(', ')}</p>` : '');
-const cuando = c => `${esc(c.fecha)} · Sevilla${c.lugar ? '<br>' + esc(c.lugar) : ''}`;
+const cuando = c => `${esc(c.fecha)} · Sevilla`;
 
 const interior = (cab, contenido) => `<!DOCTYPE html>
 <html lang="es">
@@ -100,18 +103,19 @@ const escribir = (ruta, texto) => { mkdirSync(dirname(join(salida, ruta)), { rec
 
 const seccion = comandas.length ? `<section id="comandas">
   <div class="wrap">
-    <h2 class="sec-titulo">Comandas</h2>
-    <p class="txt">Contamos de qué se habló, nunca quién dijo qué.</p>
+    <h2 class="sec-titulo">Lo que quedó en la bandeja.</h2>
+    <p class="txt">Contamos de qué se habló. Nunca quién dijo qué, ni dónde.</p>
     <div class="lista">
 ${comandas.map(c => `      <article class="ticket" id="mesa-${c.mesa}"><div><h3><a href="/mesas/${c.mesa}/">Mesa ${c.mesa}</a></h3><div class="meta">${cuando(c)}</div></div><div>${cuerpo(c)}</div><div class="meta">${datos(c)}</div></article>`).join('\n')}
     </div>
   </div>
 </section>` : '<section id="comandas" hidden></section>';
 const pagina = readFileSync(join(raiz, 'sitio', 'index.html'), 'utf8')
-  .replace('{{CABEZA}}', () => cabeza('Serranito Sosieti', LEMA, '/') + ficha(sosieti))
+  .replace('{{CABEZA}}', () => cabeza('Serranito Sosieti', QUE_ES, '/') + ficha(sosieti))
+  .replace('{{SOBREMESA}}', () => comandas.length ? '' : '<p class="frase">La mejor parte empieza cuando se acaba la comida.</p>')
   .replace('{{COMANDAS}}', () => seccion)
   .replace('{{CLAVE}}', () => esc(config.clave_formulario));
-if (!pagina.includes(QUE_ES)) throw new Error('sitio/index.html: ha cambiado la frase que explica qué es la Sosieti. Actualiza QUE_ES en generar.mjs para que coincidan');
+if (!pagina.includes(EN_LA_PAGINA)) throw new Error('sitio/index.html: ha cambiado la frase que explica qué es la Sosieti. Actualiza EN_LA_PAGINA en generar.mjs para que coincidan');
 if (pagina.includes('{{')) throw new Error('sitio/index.html: queda un hueco {{…}} sin rellenar');
 escribir('index.html', pagina);
 

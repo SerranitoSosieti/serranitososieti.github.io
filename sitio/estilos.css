@@ -69,11 +69,21 @@ header span{font-weight:400;font-variation-settings:"SOFT" 0,"WONK" 0,"opsz" 36;
 /* Piezas a sangre */
 .pieza{position:relative;width:100%;height:100svh;background:var(--noche);overflow:hidden}
 .pieza img{width:100%;height:100%;object-fit:cover}
+/* En el móvil, la mesa se encuadra por la izquierda: en el centro solo hay comida; a la izquierda están las manos */
+@media (max-aspect-ratio:4/5){.pieza.mesa img{object-position:14% 50%}}
 
-/* Giro */
-#giro{padding:calc(var(--aire) * 1.3) 0}
-#giro h2{font-size:clamp(40px,1.5rem + 5vw,96px);line-height:1.05;max-width:16ch;margin-bottom:.8em}
-#giro p{max-width:46ch;margin-left:auto;font-size:clamp(19px,1rem + .5vw,24px);line-height:1.5}
+/* Frase sobre la foto de la sobremesa, mientras no hay comandas */
+.pieza .frase{position:absolute;inset:auto 0 0;margin:0;padding:clamp(120px,24vh,240px) 20px clamp(40px,8vh,88px);text-align:center;color:var(--cal);
+  background:linear-gradient(rgba(10,11,8,0),rgba(10,11,8,.78) 62%);font-size:clamp(24px,1.1rem + 1.4vw,40px);line-height:1.2;text-wrap:balance}
+
+/* Bandas de texto: titular grande y párrafo a la derecha */
+.banda{padding:calc(var(--aire) * 1.3) 0}
+.banda h2{font-size:clamp(40px,1.5rem + 5vw,96px);line-height:1.05;max-width:16ch;margin-bottom:.8em}
+.banda .cuerpo{max-width:46ch;margin-left:auto;font-size:clamp(19px,1rem + .5vw,24px);line-height:1.5}
+.banda .entradilla{font-size:clamp(24px,1.1rem + 1.4vw,40px);line-height:1.2;text-wrap:balance}
+#charla{min-height:100svh;display:flex;align-items:center}
+#charla .wrap{width:100%}
+#sitios + #casa{padding-top:0}
 
 /* Módulos editoriales: foto grande + panel de texto claro */
 #casa{padding:var(--aire) 0;display:grid;gap:var(--aire)}
